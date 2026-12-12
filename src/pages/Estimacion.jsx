@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   MapPin,
@@ -6,12 +5,11 @@ import {
   BedDouble,
   Bath,
   Ruler,
-  Car,
-  Sofa,
   Trees,
   Calculator,
   Sparkles,
-  Building2
+  Building2,
+  Loader2
 } from "lucide-react";
 
 function Estimacion({ setActivePage }) {
@@ -31,6 +29,8 @@ function Estimacion({ setActivePage }) {
   });
 
   const [resultado, setResultado] = useState(null);
+  const [modeloUsado, setModeloUsado] = useState("");
+  const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
 
   const handleChange = (e) => {
@@ -45,10 +45,10 @@ function Estimacion({ setActivePage }) {
     setError("");
   };
 
-  const calcularPrecio = (e) => {
+  const calcularPrecio = async (e) => {
     e.preventDefault();
 
-    if (!form.barrio.trim() || !form.area || !form.antiguedad) {
+    if (!form.barrio.trim() || !form.area || form.antiguedad === "") {
       setError("Completa todos los campos obligatorios.");
       return;
     }
@@ -61,58 +61,78 @@ function Estimacion({ setActivePage }) {
       return;
     }
 
-    // Simulación ilustrativa. No representa un modelo de IA entrenado.
-    let precio = area * 11000;
-    precio += Number(form.habitaciones) * 75000;
-    precio += Number(form.banos) * 50000;
+    setCargando(true);
+    setError("");
 
-    if (form.tipo === "Casa") precio *= 1.12;
-    if (form.tipo === "Apartaestudio") precio *= 0.85;
+    const payload = {
+      ciudad: form.ciudad,
+      barrio: form.barrio.trim(),
+      tipo_vivienda: form.tipo,
+      area_m2: area,
+      habitaciones: Number(form.habitaciones),
+      banos: Number(form.banos),
+      antiguedad: antiguedad,
+      parqueadero: form.parqueadero === "Sí" ? 1 : 0,
+      amoblado: form.amoblado === "Sí" ? 1 : 0,
+      balcon: form.balcon ? 1 : 0,
+      terraza: form.terraza ? 1 : 0,
+      zonas_comunes: form.zonasComunes ? 1 : 0
+    };
 
-    if (form.parqueadero === "Sí") precio += 120000;
-    if (form.amoblado === "Sí") precio += 180000;
-    if (form.balcon) precio += 50000;
-    if (form.terraza) precio += 70000;
-    if (form.zonasComunes) precio += 80000;
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+      const response = await fetch(`${apiUrl}/predict`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
 
-    precio *= Math.max(0.85, 1 - antiguedad * 0.005);
+      if (!response.ok) {
+        throw new Error("El servidor respondió con un error.");
+      }
 
-    
-const precioFinal = Math.round(precio / 10000) * 10000;
+      const data = await response.json();
+      const precioFinal = data.precio_estimado;
 
-setResultado(precioFinal);
-setError("");
+      setResultado(precioFinal);
+      setModeloUsado(data.modelo || "KNN Regressor");
 
-// Crear registro de la estimación
-const nuevaEstimacion = {
-  id: Date.now(),
-  ciudad: form.ciudad,
-  barrio: form.barrio,
-  tipo: form.tipo,
-  area: Number(form.area),
-  habitaciones: Number(form.habitaciones),
-  banos: Number(form.banos),
-  antiguedad: Number(form.antiguedad),
-  parqueadero: form.parqueadero,
-  amoblado: form.amoblado,
-  balcon: form.balcon,
-  terraza: form.terraza,
-  zonasComunes: form.zonasComunes,
-  precio: precioFinal,
-  fecha: new Date().toLocaleString("es-CO")
-};
+      const nuevaEstimacion = {
+        id: Date.now(),
+        ciudad: form.ciudad,
+        barrio: form.barrio.trim(),
+        tipo: form.tipo,
+        area,
+        habitaciones: Number(form.habitaciones),
+        banos: Number(form.banos),
+        antiguedad,
+        parqueadero: form.parqueadero,
+        amoblado: form.amoblado,
+        balcon: form.balcon,
+        terraza: form.terraza,
+        zonasComunes: form.zonasComunes,
+        precio: precioFinal,
+        modelo: data.modelo || "KNN Regressor",
+        justificacionIA: data.justificacion_ia || "",
+        anuncioIA: data.anuncio_ia || "",
+        fecha: new Date().toLocaleString("es-CO")
+      };
 
-// Obtener historial existente
-const historial = JSON.parse(
-  localStorage.getItem("smartrent_estimaciones") || "[]"
-);
+      const historial = JSON.parse(
+        localStorage.getItem("smartrent_estimaciones") || "[]"
+      );
 
-// Guardar nueva estimación
-localStorage.setItem(
-  "smartrent_estimaciones",
-  JSON.stringify([nuevaEstimacion, ...historial])
-);
-
+      localStorage.setItem(
+        "smartrent_estimaciones",
+        JSON.stringify([nuevaEstimacion, ...historial])
+      );
+    } catch (err) {
+      setError(
+        "No se pudo conectar con el servidor de IA. Si estás en Render, espera 30 segundos mientras despierta el servidor e intenta de nuevo."
+      );
+    } finally {
+      setCargando(false);
+    }
   };
 
   const formatoPrecio = (valor) =>
@@ -129,7 +149,6 @@ localStorage.setItem(
 
   return (
     <div className="p-5 md:p-8 space-y-6">
-
       <div>
         <div className="flex items-center gap-2 text-emerald-600 text-sm font-semibold mb-2">
           <Sparkles size={17} />
@@ -141,15 +160,12 @@ localStorage.setItem(
         </h1>
 
         <p className="text-slate-500 mt-2">
-          Registra las características de la vivienda para conocer
-          su posible precio mensual de arrendamiento.
+          Registra las características de la vivienda para predecir su canon mensual y generar su análisis comercial.
         </p>
       </div>
 
       <form onSubmit={calcularPrecio} className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-
         <div className="xl:col-span-2 bg-white border border-slate-200 rounded-2xl p-6 space-y-7 shadow-sm">
-
           <section>
             <div className="flex items-center gap-2 mb-5">
               <MapPin className="text-emerald-600" />
@@ -167,6 +183,9 @@ localStorage.setItem(
                   <option>Girón</option>
                   <option>Piedecuesta</option>
                   <option>Pamplona</option>
+                  <option>Cúcuta</option>
+                  <option>Bogotá D.C.</option>
+                  <option>Medellín</option>
                 </select>
               </div>
 
@@ -224,7 +243,7 @@ localStorage.setItem(
                 <div className="relative">
                   <BedDouble size={18} className="absolute left-3 top-5 text-slate-400" />
                   <select name="habitaciones" value={form.habitaciones} onChange={handleChange} className={`${inputClass} pl-10`}>
-                    {[0, 1, 2, 3, 4, 5, 6].map(n => (
+                    {[0, 1, 2, 3, 4, 5, 6].map((n) => (
                       <option key={n} value={n}>{n}</option>
                     ))}
                   </select>
@@ -236,7 +255,7 @@ localStorage.setItem(
                 <div className="relative">
                   <Bath size={18} className="absolute left-3 top-5 text-slate-400" />
                   <select name="banos" value={form.banos} onChange={handleChange} className={`${inputClass} pl-10`}>
-                    {[1, 2, 3, 4, 5].map(n => (
+                    {[1, 2, 3, 4, 5].map((n) => (
                       <option key={n} value={n}>{n}</option>
                     ))}
                   </select>
@@ -290,7 +309,7 @@ localStorage.setItem(
                 { name: "balcon", label: "Balcón", icon: House },
                 { name: "terraza", label: "Terraza", icon: House },
                 { name: "zonasComunes", label: "Zonas comunes", icon: Trees }
-              ].map(item => {
+              ].map((item) => {
                 const Icon = item.icon;
 
                 return (
@@ -320,10 +339,20 @@ localStorage.setItem(
 
           <button
             type="submit"
-            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-xl font-semibold flex items-center justify-center gap-2 transition"
+            disabled={cargando}
+            className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white py-4 rounded-xl font-semibold flex items-center justify-center gap-2 transition"
           >
-            <Calculator size={20} />
-            Calcular precio de arrendamiento
+            {cargando ? (
+              <>
+                <Loader2 size={20} className="animate-spin" />
+                Calculando predicción y análisis IA...
+              </>
+            ) : (
+              <>
+                <Calculator size={20} />
+                Calcular precio de arrendamiento
+              </>
+            )}
           </button>
         </div>
 
@@ -332,13 +361,11 @@ localStorage.setItem(
             <Sparkles className="text-emerald-400 mb-4" size={30} />
 
             <h2 className="text-xl font-bold mb-2">
-              Estimación inteligente
+              Estimación híbrida con IA
             </h2>
 
             <p className="text-sm text-slate-300 leading-relaxed">
-              El sistema considera las características físicas
-              y de ubicación del inmueble para generar un
-              valor de referencia.
+              Combina un modelo predictivo entrenado con datos reales de Colombia y un agente de IA generativa para justificar el valor y redactar la oferta.
             </p>
 
             <div className="mt-6 border-t border-white/10 pt-5">
@@ -346,7 +373,7 @@ localStorage.setItem(
                 VARIABLE OBJETIVO
               </p>
               <p className="font-semibold mt-1">
-                Precio mensual de arrendamiento
+                Precio mensual de arrendamiento (COP)
               </p>
             </div>
           </div>
@@ -369,7 +396,7 @@ localStorage.setItem(
             ) : (
               <div className="text-center py-5">
                 <p className="text-sm text-slate-500 mb-2">
-                  Precio mensual simulado
+                  Precio mensual estimado ({modeloUsado})
                 </p>
 
                 <h2 className="text-3xl font-bold text-emerald-600">
@@ -380,41 +407,29 @@ localStorage.setItem(
                   {form.ciudad} · {form.barrio}
                 </p>
 
-                <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 mt-5 text-xs text-left">
-                  Este resultado es una simulación académica.
-                  Todavía no corresponde a una predicción de un
-                  modelo de IA entrenado.
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 mt-5 text-xs text-left">
+                  Predicción generada por el modelo entrenado y enriquecida con análisis de IA generativa.
                 </div>
 
                 <div className="space-y-3 mt-5">
-  <button
-    type="button"
-    onClick={() => setActivePage("Resultados")}
-    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-semibold"
-  >
-    Ver informe detallado
-  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActivePage("Resultados")}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-semibold"
+                  >
+                    Ver informe y análisis IA
+                  </button>
 
-  <button
-    type="button"
-    onClick={() => setActivePage("Historial")}
-    className="w-full border border-emerald-600 text-emerald-700 hover:bg-emerald-50 py-3 rounded-xl font-semibold"
-  >
-    Ir al historial
-  </button>
-</div>
+                  <button
+                    type="button"
+                    onClick={() => setActivePage("Historial")}
+                    className="w-full border border-emerald-600 text-emerald-700 hover:bg-emerald-50 py-3 rounded-xl font-semibold"
+                  >
+                    Ir al historial
+                  </button>
+                </div>
               </div>
             )}
-          </div>
-
-          <div className="bg-emerald-50 rounded-2xl p-5">
-            <h3 className="font-semibold text-emerald-900 text-sm">
-              Consejo
-            </h3>
-            <p className="text-xs text-emerald-800 mt-2 leading-relaxed">
-              Ingresa información precisa de la vivienda para
-              obtener una simulación más coherente.
-            </p>
           </div>
         </div>
       </form>

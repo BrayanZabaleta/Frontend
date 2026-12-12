@@ -325,19 +325,40 @@ function Resultados({ setActivePage }) {
             </div>
           </div>
 
-          <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-5">
-            <div className="flex items-center gap-2 text-emerald-700 mb-3">
-              <Sparkles size={20} />
-              <h3 className="font-bold">Análisis del sistema</h3>
-            </div>
+          <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-5 space-y-4">
+  <div className="flex items-center gap-2 text-emerald-700">
+    <Sparkles size={20} />
+    <h3 className="font-bold">Análisis inteligente (IA Generativa)</h3>
+  </div>
 
-            <p className="text-sm text-emerald-900 leading-relaxed">
-              Se registraron las características físicas,
-              ubicación y servicios adicionales del inmueble.
-              Estas variables forman parte de los atributos
-              definidos para el proyecto SmartRent AI.
-            </p>
-          </div>
+  <div>
+    <p className="text-xs font-semibold uppercase text-emerald-700 mb-1">
+      Justificación de valoración
+    </p>
+    <p className="text-sm text-emerald-900 leading-relaxed">
+      {inmueble.justificacionIA ||
+        "Se analizaron las características físicas, ubicación y servicios adicionales mediante el modelo predictivo."}
+    </p>
+  </div>
+
+  {inmueble.anuncioIA && (
+    <div className="bg-white/80 border border-emerald-200 rounded-xl p-3.5">
+      <p className="text-xs font-semibold uppercase text-emerald-700 mb-1">
+        Descripción comercial sugerida
+      </p>
+      <p className="text-xs text-slate-700 leading-relaxed italic">
+        "{inmueble.anuncioIA}"
+      </p>
+      <button
+        type="button"
+        onClick={() => navigator.clipboard.writeText(inmueble.anuncioIA)}
+        className="mt-2.5 text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline"
+      >
+        Copiar anuncio
+      </button>
+    </div>
+  )}
+</div>
 
         </div>
       </div>
