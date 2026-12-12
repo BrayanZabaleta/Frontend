@@ -80,7 +80,7 @@ function Estimacion({ setActivePage }) {
     };
 
     try {
-      const apiUrl = "[https://backend-cum3.onrender.com](https://backend-cum3.onrender.com)";
+      const apiUrl = "https://backend-cum3.onrender.com";
       const response = await fetch(`${apiUrl}/predict`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
