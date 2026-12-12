@@ -80,7 +80,7 @@ function Estimacion({ setActivePage }) {
     };
 
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+      const apiUrl = import.meta.env.VITE_API_URL || "[https://backend-cum3.onrender.com](https://backend-cum3.onrender.com)";
       const response = await fetch(`${apiUrl}/predict`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
