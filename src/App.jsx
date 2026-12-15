@@ -7,6 +7,7 @@ import Historial from "./pages/Historial";
 import CompararPrecios from "./pages/CompararPrecios";
 import Resultados from "./pages/Resultados";
 import Proyecto from "./pages/Proyecto";
+import ChatBot from "./components/ChatBot";
 
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
@@ -45,6 +46,7 @@ function App() {
           <Proyecto setActivePage={setActivePage} />
         )}
       </main>
+      <ChatBot />
     </div>
   );
 }
