@@ -81,7 +81,12 @@ export default function ChatBot() {
             <textarea
               value={mensaje}
               onChange={(event) => setMensaje(event.target.value)}
-              onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) enviarMensaje(event); }}
+              onKeyDown={(event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    enviarMensaje(event);
+  }
+}}
               placeholder="Escribe tu pregunta..."
               rows={1}
               maxLength={2000}
