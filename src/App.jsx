@@ -11,40 +11,48 @@ import ChatBot from "./components/ChatBot";
 
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-slate-50 text-slate-800">
       <Sidebar
         activePage={activePage}
         setActivePage={setActivePage}
+        mobileOpen={mobileOpen}
+        setMobileOpen={setMobileOpen}
       />
 
       <main className="flex-1 min-w-0">
-        <Header />
+        <Header
+          activePage={activePage}
+          onToggleMenu={() => setMobileOpen((prev) => !prev)}
+        />
 
-        {activePage === "Dashboard" && (
-          <Dashboard setActivePage={setActivePage} />
-        )}
+        <div className="mx-auto max-w-7xl">
+          {activePage === "Dashboard" && (
+            <Dashboard setActivePage={setActivePage} />
+          )}
 
-        {activePage === "Nueva estimación" && (
-          <Estimacion setActivePage={setActivePage} />
-        )}
+          {activePage === "Nueva estimación" && (
+            <Estimacion setActivePage={setActivePage} />
+          )}
 
-        {activePage === "Historial" && (
-          <Historial setActivePage={setActivePage} />
-        )}
+          {activePage === "Historial" && (
+            <Historial setActivePage={setActivePage} />
+          )}
 
-        {activePage === "Comparar precios" && (
-          <CompararPrecios setActivePage={setActivePage} />
-        )}
+          {activePage === "Comparar precios" && (
+            <CompararPrecios setActivePage={setActivePage} />
+          )}
 
-        {activePage === "Resultados" && (
-          <Resultados setActivePage={setActivePage} />
-        )}
+          {activePage === "Resultados" && (
+            <Resultados setActivePage={setActivePage} />
+          )}
 
-        {activePage === "Proyecto" && (
-          <Proyecto setActivePage={setActivePage} />
-        )}
+          {activePage === "Proyecto" && (
+            <Proyecto setActivePage={setActivePage} />
+          )}
+        </div>
       </main>
       <ChatBot />
     </div>
